@@ -1,35 +1,39 @@
-import React, { useEffect, useState } from "react";
-import apiClient from "@/services/api-client";
-import { Flex, SimpleGrid, Text } from "@chakra-ui/react";
-import useGames, { Platform } from "@/Hooks/useGames";
-import GameCard from "./GameCard";
-import GameCardSkeleton from "./GameCardSkeleton";
-import GameCardContainer from "./GameCardContainer";
-import { Genre } from "@/Hooks/useGenres";
-interface Props{
-  selectedGenre : Genre | null;
-  selectedPlatform : Platform | null;
+import { Box, Button, SimpleGrid, Text } from '@chakra-ui/react';
+import useGames from '@/Hooks/useGames';
+import GameCard from './GameCard';
+import GameCardSkeleton from './GameCardSkeleton';
+import GameCardContainer from './GameCardContainer';
+
+interface Props {
+  genreId: number | null;
+  platformId: number | null;
 }
-const GameGrid = ({selectedGenre , selectedPlatform} : Props) => {
-  const { data, error, loading } = useGames(selectedGenre , selectedPlatform);
-  const skeletons = [1, 2, 3, 4, 5, 6, 7, 8];
+
+const GameGrid = ({ genreId, platformId }: Props) => {
+  const { data, error, loading, retry } = useGames(genreId, platformId);
+
+  if (error) {
+    return (
+      <Box role="alert">
+        <Text mb={2}>{error}</Text>
+        <Button onClick={retry}>Retry games</Button>
+      </Box>
+    );
+  }
+  if (!loading && data.length === 0) {
+    return <Text role="status">No games match the selected filters.</Text>;
+  }
+
   return (
-    <>
-      {error && <Text>{error}</Text>}
-      <Flex wrap="wrap" gap={4} justifyContent="center">
-        {loading &&
-          skeletons.map((skeleton) => (
-            <GameCardContainer key={skeleton}>
-              <GameCardSkeleton />
-            </GameCardContainer>
+    <SimpleGrid columns={{ base: 1, sm: 2, xl: 3 }} gap={4} aria-busy={loading}>
+      {loading
+        ? [1, 2, 3, 4, 5, 6].map(index => (
+            <GameCardContainer key={index}><GameCardSkeleton /></GameCardContainer>
+          ))
+        : data.map(game => (
+            <GameCardContainer key={game.id}><GameCard game={game} /></GameCardContainer>
           ))}
-        {data.map((game) => (
-          <GameCardContainer key={game.id}>
-            <GameCard game={game}></GameCard>
-          </GameCardContainer>
-        ))}
-      </Flex>
-    </>
+    </SimpleGrid>
   );
 };
 

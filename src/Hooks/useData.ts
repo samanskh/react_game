@@ -1,32 +1,35 @@
-import apiClient from "@/services/api-client";
-import { AxiosRequestConfig, CanceledError } from "axios";
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
+import { fetchCatalog } from '@/services/api-client';
+import type { Catalog } from '@/services/catalog';
 
+const useData = <Key extends keyof Catalog>(endpoint: Key, query = '') => {
+  const [data, setData] = useState<Catalog[Key][]>([]);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
 
-interface FetchResponse<T>{
-  count:number;
-  results:T[];
-}
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError('');
 
-const useData = <T>(endpoint:string , requestConfig? : AxiosRequestConfig ,deps?:any[] ) => {
-const [data, setData] = useState<T[]>([]);
-      const [error, setError] = useState("");
-      const [loading,setLoading] = useState(false);
-      useEffect(() => {
-        const controller = new AbortController();
-        setLoading(true);
-        apiClient
-          .get<FetchResponse<T>>(endpoint , {signal : controller.signal ,...requestConfig})
-          .then((res) => {setData(res.data.results)
-            setLoading(false);
-          })
-          .catch((err) => {
-            if (err instanceof CanceledError) return;
-            setError(err.message)
-          setLoading(false)});
-          return () => controller.abort();
-      },deps ? [...deps] : []);
-      return {data , error , loading};
-}
+    fetchCatalog(endpoint, query, controller.signal)
+      .then(result => {
+        if (!controller.signal.aborted) setData(result);
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) {
+          setError(error instanceof Error ? error.message : 'Could not load the catalog.');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
 
-export default useData
+    return () => controller.abort();
+  }, [endpoint, query, attempt]);
+
+  return { data, error, loading, retry: () => setAttempt(value => value + 1) };
+};
+
+export default useData;

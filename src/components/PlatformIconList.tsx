@@ -1,5 +1,5 @@
-import { Platform } from "@/Hooks/useGames";
-import React from "react";
+import type { Platform } from "@/services/catalog";
+
 import { HStack, Icon, Text } from "@chakra-ui/react";
 import {
   FaWindows,
@@ -12,7 +12,7 @@ import {
 import {MdPhoneIphone} from "react-icons/md"
 import {SiNintendo} from "react-icons/si"
 import {BsGlobe} from "react-icons/bs"
-import { IconType } from "react-icons";
+import type { IconType } from "react-icons";
 interface Props {
   platforms: Platform[];
 }
@@ -29,9 +29,11 @@ const PlatformIconList = ({ platforms }: Props) => {
         web: BsGlobe,
     }
   return (
-    <HStack marginY={1}>
+    <HStack marginY={1} flexWrap="wrap">
       {platforms.map((platform) => (
-        <Icon key={platform.id} as={iconMap[platform.slug]} color="gray.500" boxSize={5} />
+        iconMap[platform.slug]
+          ? <Icon key={platform.id} as={iconMap[platform.slug]} role="img" aria-label={platform.name} color="fg.muted" boxSize={5} />
+          : <Text key={platform.id} fontSize="xs">{platform.name}</Text>
       ))}
     </HStack>
   );
