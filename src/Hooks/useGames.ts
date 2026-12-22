@@ -1,23 +1,10 @@
-import apiClient from "@/services/api-client";
-import { CanceledError } from "axios";
-import { useEffect, useState } from "react";
-import useData from "./useData";
-import { Genre } from "./useGenres";
+import useData from './useData';
 
-export interface Platform{
-  id:number;
-  name:string;
-  slug:string;
-}
-export interface Game {
-  id: number;
-  name: string;
-  background_image:string;
-  parent_platforms:{platform: Platform}[]
-  metacritic:number;
-}
-
-
-const useGames = (selectedGenre : Genre | null , selectedPlatform : Platform | null) => useData<Game>('/games',{params:{genres:selectedGenre?.id , platforms: selectedPlatform?.id}} , [selectedGenre?.id , selectedPlatform?.id]);
+const useGames = (genreId: number | null, platformId: number | null) => {
+  const params = new URLSearchParams();
+  if (genreId !== null) params.set('genres', String(genreId));
+  if (platformId !== null) params.set('parent_platforms', String(platformId));
+  return useData('/games', params.toString());
+};
 
 export default useGames;

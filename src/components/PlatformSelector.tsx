@@ -1,32 +1,34 @@
-import { Platform } from "@/Hooks/useGames";
-import usePlatforms from "@/Hooks/usePlatforms";
-import { Menu, Button, ButtonGroup, HStack, Text } from "@chakra-ui/react";
-import { button } from "framer-motion/client";
-import React from "react";
-import { BsChevronDown } from "react-icons/bs";
-interface Props{
-    onSelectPlatform : (platform:Platform) => void;
-    selectedPlatform : Platform | null;
+import { Button, HStack, NativeSelect, Text } from '@chakra-ui/react';
+import usePlatforms from '@/Hooks/usePlatforms';
+
+interface Props {
+  selectedId: number | null;
+  onSelect: (id: number | null) => void;
 }
-const PlatformSelector = ({onSelectPlatform , selectedPlatform} : Props) => {
-    const {data , error} = usePlatforms();
-    if(error) return null;
+
+const PlatformSelector = ({ selectedId, onSelect }: Props) => {
+  const { data, error, loading, retry } = usePlatforms();
+  if (error) {
+    return (
+      <HStack>
+        <Text>Platforms unavailable.</Text>
+        <Button size="sm" onClick={retry}>Retry</Button>
+      </HStack>
+    );
+  }
+
   return (
-    <Menu.Root>
-      <Menu.Trigger asChild>
-        <Button margin={5} variant="outline">
-            <HStack spaceX={2} >
-            <Text>{selectedPlatform ? selectedPlatform.name : "Platform"}</Text>
-            <BsChevronDown/>
-            </HStack>
-        </Button>
-      </Menu.Trigger>
-      <Menu.Positioner>
-        <Menu.Content>
-        {data.map(platform => <Menu.Item onClick={() => onSelectPlatform(platform)} key={platform.id} value={platform.name}>{platform.name}</Menu.Item>)}
-        </Menu.Content>
-      </Menu.Positioner>
-    </Menu.Root>
+    <NativeSelect.Root disabled={loading}>
+      <NativeSelect.Field
+        aria-label="Platform"
+        value={selectedId ?? ''}
+        onChange={event => onSelect(event.target.value ? Number(event.target.value) : null)}
+      >
+        <option value="">{loading ? 'Loading platforms…' : 'All platforms'}</option>
+        {data.map(platform => <option key={platform.id} value={platform.id}>{platform.name}</option>)}
+      </NativeSelect.Field>
+      <NativeSelect.Indicator />
+    </NativeSelect.Root>
   );
 };
 

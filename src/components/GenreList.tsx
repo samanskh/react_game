@@ -1,49 +1,74 @@
-import useGenres, { Genre } from "@/Hooks/useGenres";
-import getCroppedImageUrl from "@/services/image-url";
-import {
-  Button,
-  HStack,
-  Image,
-  List,
-  ListItem,
-  Spinner,
-  Text,
-} from "@chakra-ui/react";
-import { li } from "framer-motion/client";
-import React from "react";
+import { Box, Button, Image, HStack, List, NativeSelect, Spinner, Text } from '@chakra-ui/react';
+import useGenres from '@/Hooks/useGenres';
+import getCroppedImageUrl from '@/services/image-url';
 
-interface Props{
-  onSelectedGenre : (genre: Genre) => void;
-  selectedGenre : Genre | null;
+interface Props {
+  selectedId: number | null;
+  onSelect: (id: number | null) => void;
 }
-const GenreList = ({onSelectedGenre , selectedGenre}: Props) => {
-  const { data, error, loading } = useGenres();
-  if (error) return null;
-  if (loading) return <Spinner></Spinner>;
+
+const GenreList = ({ selectedId, onSelect }: Props) => {
+  const { data, error, loading, retry } = useGenres();
+
+  if (loading) return <Spinner aria-label="Loading genres" />;
+  if (error) {
+    return (
+      <Box>
+        <Text>Could not load genres.</Text>
+        <Button size="sm" onClick={retry}>Retry genres</Button>
+      </Box>
+    );
+  }
+
   return (
-    <List.Root listStyleType={"none"}>
-      {data.map((genre) => (
-        <List.Item key={genre.id} paddingY={"5px"}>
-          <HStack>
-            <Image
-              boxSize={"32px"}
-              borderRadius={8}
-              src={getCroppedImageUrl(genre.image_background)}
-            ></Image>
-            <Button
-              fontWeight={genre.id === selectedGenre?.id ? "bold" : "normal"}
-              fontSize={"lg"}
-              variant={"plain"}
-              padding={0}
-              _hover={{ color: "gray.400" }}
-              onClick={() => onSelectedGenre(genre)}
-            >
-              {genre.name}
-            </Button>
-          </HStack>
+    <>
+      <Box display={{ base: 'block', lg: 'none' }}>
+        <NativeSelect.Root>
+          <NativeSelect.Field
+            aria-label="Genre"
+            value={selectedId ?? ''}
+            onChange={event => onSelect(event.target.value ? Number(event.target.value) : null)}
+          >
+            <option value="">All genres</option>
+            {data.map(genre => <option key={genre.id} value={genre.id}>{genre.name}</option>)}
+          </NativeSelect.Field>
+          <NativeSelect.Indicator />
+        </NativeSelect.Root>
+      </Box>
+
+      <List.Root display={{ base: 'none', lg: 'block' }} listStyleType="none">
+        <List.Item>
+          <Button
+            variant="ghost"
+            justifyContent="start"
+            fontWeight={selectedId === null ? 'bold' : 'normal'}
+            aria-pressed={selectedId === null}
+            onClick={() => onSelect(null)}
+          >
+            All genres
+          </Button>
         </List.Item>
-      ))}
-    </List.Root>
+        {data.map(genre => {
+          const image = getCroppedImageUrl(genre.image_background);
+          return (
+            <List.Item key={genre.id}>
+              <Button
+                variant="ghost"
+                justifyContent="start"
+                fontWeight={genre.id === selectedId ? 'bold' : 'normal'}
+                aria-pressed={genre.id === selectedId}
+                onClick={() => onSelect(genre.id)}
+              >
+                <HStack>
+                  {image && <Image boxSize="24px" borderRadius="sm" src={image} alt="" />}
+                  {genre.name}
+                </HStack>
+              </Button>
+            </List.Item>
+          );
+        })}
+      </List.Root>
+    </>
   );
 };
 
